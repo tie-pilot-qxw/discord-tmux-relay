@@ -96,12 +96,12 @@ const composer = (draft, options = {}) => ({
   text: draft, input: { draft, framed: true, index: 1, lineCount: 1 }, composerFocused: true, ...options
 });
 let pasted, submitted, attempts;
-async function trySend(before, after, expanded, beforeExpansion) {
+async function trySend(before, after, guard = async () => {}) {
   let view = before;
   pasted = submitted = false;
   attempts = 0;
   await sendPeerInput({
-    current: { target: { pane: '%1' } }, text, guard: async () => {},
+    current: { target: { pane: '%1' } }, text, guard,
     inputScreen: async () => view, inputBlockReason: () => null,
     pasteLiteral: async (_pane, value, beforeSubmit, beforePaste) => {
       assert.equal(value, text);
@@ -109,12 +109,7 @@ async function trySend(before, after, expanded, beforeExpansion) {
       pasted = true;
       attempts++;
       view = after;
-      await beforeSubmit(async check => {
-        if (beforeExpansion) view = beforeExpansion;
-        await check();
-        attempts++;
-        view = expanded;
-      });
+      await beforeSubmit();
       submitted = true;
     }
   });
@@ -126,16 +121,19 @@ await assert.rejects(trySend(composer('User draft'), composer(text)), /draft/);
 assert.equal(pasted, false);
 await assert.rejects(trySend(composer('', { text: '✻ Working (esc to interrupt)' }), composer(text)), /busy/);
 assert.equal(pasted, false);
-await assert.rejects(trySend(composer(''), composer('Unexpected draft ' + text)), /draft/);
-assert.equal(submitted, false);
-const folded = composer('[Pasted text #1 +2 lines]', { cursor: '12,10,0,1' });
-await trySend(composer(''), folded, composer(text));
-assert.equal(attempts, 2);
+await trySend(composer(''), composer('[Pasted text #1 +2 lines]'));
+assert.equal(attempts, 1);
 assert.equal(submitted, true);
-await assert.rejects(trySend(composer(''), folded, composer('[Pasted text #1][Pasted text #2]')), /did not expand/);
-assert.equal(attempts, 2);
+await trySend(composer(''), composer('Partial on-screen view'));
+assert.equal(attempts, 1);
+assert.equal(submitted, true);
+await assert.rejects(trySend(composer(''), composer(text, { composerFocused: false })), /focus/);
+assert.equal(attempts, 1);
 assert.equal(submitted, false);
-await assert.rejects(trySend(composer(''), folded, composer(text), { ...folded, cursor: '14,10,0,1' }), /draft changed/);
+let guardChecks = 0;
+await assert.rejects(trySend(composer(''), composer(text), async () => {
+  if (++guardChecks === 2) throw Error('Session changed');
+}), /Session changed/);
 assert.equal(attempts, 1);
 assert.equal(submitted, false);
 

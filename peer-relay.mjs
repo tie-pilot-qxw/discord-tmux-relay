@@ -115,7 +115,6 @@ export function peerTerminal(current) {
 // A linked bot cannot replace a person's draft or press Enter after focus changes.
 export async function sendPeerInput({ current, text, guard, inputScreen, inputBlockReason, pasteLiteral }) {
   const target = current.target;
-  const normalized = text.replace(/\s+/g, '');
   const read = async phase => {
     await guard();
     const view = await inputScreen(target);
@@ -130,24 +129,9 @@ export async function sendPeerInput({ current, text, guard, inputScreen, inputBl
       throw Error(`A terminal prompt blocked the Claude composer ${phase}.`);
     return view;
   };
-  const complete = view => !view.suggestion && view.input.draft.replace(/\s+/g, '') === normalized;
   const beforePaste = async () => {
     const view = await read('before the first paste');
     if (view.input.draft.trim() && !view.suggestion) throw Error('The Claude composer already contains a draft.');
   };
-  const beforeSubmit = async repeatPaste => {
-    const first = await read('after the first paste');
-    if (complete(first)) return;
-    const marker = first.input.draft.trim();
-    if (first.suggestion || !/^\[Pasted text #\d+(?: \+\d+ lines?)?\]$/i.test(marker))
-      throw Error('The pasted draft does not match the Discord message.');
-    await repeatPaste(async () => {
-      const view = await read('before expanding the folded paste');
-      if (view.suggestion || view.input.draft.trim() !== marker || view.cursor !== first.cursor)
-        throw Error('The Claude draft changed before the folded paste could expand.');
-    });
-    if (!complete(await read('after expanding the folded paste')))
-      throw Error('The Claude folded draft did not expand to the complete Discord message.');
-  };
-  await pasteLiteral(target.pane, text, beforeSubmit, beforePaste);
+  await pasteLiteral(target.pane, text, () => read('before submission'), beforePaste);
 }

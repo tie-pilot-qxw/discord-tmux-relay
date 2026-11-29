@@ -75,18 +75,15 @@ export function inputBlockReason(text,agent,{allowDraft=false,suggestion=false,c
 }
 export async function pasteLiteral(pane,text,beforeSubmit,beforePaste){
  if(/[\x00-\x08\x0b-\x1f\x7f]/.test(text))throw Error('Input contains terminal control characters and was not sent.');
- const paste=async guard=>{
-  const name='discord-'+randomUUID();
-  await new Promise((resolve,reject)=>{const p=spawn('tmux',['load-buffer','-b',name,'-'],{stdio:['pipe','ignore','pipe']});let err='';p.stderr.on('data',x=>err+=x);p.on('error',reject);p.on('close',c=>c===0?resolve():reject(Error(err)));p.stdin.end(text);});
-  try{
-   if(guard)await guard();
-   await tmux(['paste-buffer','-p','-d','-b',name,'-t',pane]);
-   await new Promise(resolve=>setTimeout(resolve,180));
-  }finally{await tmux(['delete-buffer','-b',name]).catch(()=>{});}
- };
- await paste(beforePaste);
- if(beforeSubmit)await beforeSubmit(paste);
- await tmux(['send-keys','-t',pane,'Enter']);
+ const name='discord-'+randomUUID();
+ await new Promise((resolve,reject)=>{const p=spawn('tmux',['load-buffer','-b',name,'-'],{stdio:['pipe','ignore','pipe']});let err='';p.stderr.on('data',x=>err+=x);p.on('error',reject);p.on('close',c=>c===0?resolve():reject(Error(err)));p.stdin.end(text);});
+ try{
+  if(beforePaste)await beforePaste();
+  await tmux(['paste-buffer','-p','-d','-b',name,'-t',pane]);
+  await new Promise(resolve=>setTimeout(resolve,180));
+  if(beforeSubmit)await beforeSubmit();
+  await tmux(['send-keys','-t',pane,'Enter']);
+ }finally{await tmux(['delete-buffer','-b',name]).catch(()=>{});}
 }
 export async function sendText(target,text,guard=async()=>{},diagnosticsDir){
  if(/[\x00-\x08\x0b-\x1f\x7f]/.test(text))throw Error('Input contains terminal control characters and was not sent.');

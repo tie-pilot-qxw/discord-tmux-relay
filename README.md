@@ -199,7 +199,7 @@ For older relay bots that suppress notifications, the mention can start its own 
 
 With both relays updated, long replies and replies containing tables travel as a single Markdown attachment addressed to the other bot. The sender also posts a rendered preview in the channel. The receiver saves the Markdown under its private `peer-inbox` and sends Claude a short prompt pointing to that file. The Markdown source may be up to 256 KiB. A forwarded message receives a check-mark reaction when the terminal submission completes.
 
-When Claude folds an inline bot message into a paste placeholder, the relay repeats the same paste once to expand it and checks the visible draft before submitting.
+The relay pastes an inline bot message once. It checks the terminal focus and existing draft before pasting, then confirms the Claude composer still has focus before submitting.
 
 - A new binding starts forwarding from the time it is connected. It does not import the entire old native conversation.
 - Existing Discord messages remain when you switch the connection. That channel can therefore contain several native sessions over time.
