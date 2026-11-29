@@ -14,7 +14,8 @@ try{
  await assert.rejects(()=>run('init.mjs',args));assert.equal(await readFile(join(dir,'config.json'),'utf8'),config);
  await writeFile(join(dir,'discord-token'),'test-fixture-not-a-credential');
  const {stdout}=await run('install-service.mjs',['--print']);
- assert.ok(stdout.includes('ExecStart=/usr/bin/flock -n'));
+ assert.ok(stdout.includes('ExecStart=/usr/bin/flock --no-fork -n'));
+ assert.ok(stdout.includes('KillMode=mixed\nTimeoutStopSec=90'));
  assert.ok(stdout.includes('RELAY_DATA_DIR='+dir));
  assert.ok(!stdout.includes('test-fixture-not-a-credential'));
  console.log('PASS: fresh setup, existing config preserved, isolated data path, credential-free service output.');

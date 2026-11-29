@@ -147,6 +147,8 @@ systemctl --user enable --now discord-tmux-relay.service
 journalctl --user -u discord-tmux-relay.service -n 50 --no-pager
 ```
 
+On restart, the generated systemd unit gives the relay time to finish any message already being delivered. If you installed an older unit, run `npm run install-service` again and reload the user service configuration with `systemctl --user daemon-reload`.
+
 The generated unit records the current Node executable and checkout path. Run the installer again after moving the checkout or changing that Node installation. Run only one relay instance for this bot/configuration.
 
 If your administrator allows user services to run after logout, enable lingering:

@@ -18,11 +18,12 @@ Type=simple
 WorkingDirectory=${quote(codeDir)}
 Environment=${quote('PATH='+dirname(process.execPath)+':/usr/local/bin:/usr/bin:/bin')}
 Environment=${quote('RELAY_DATA_DIR='+dataDir)}
-ExecStart=/usr/bin/flock -n ${execQuote(join(dataDir,'relay.lock'))} ${execQuote(process.execPath)} ${execQuote(join(codeDir,'bridge.mjs'))}
+ExecStart=/usr/bin/flock --no-fork -n ${execQuote(join(dataDir,'relay.lock'))} ${execQuote(process.execPath)} ${execQuote(join(codeDir,'bridge.mjs'))}
 Restart=on-failure
 RestartSec=5
 UMask=0077
-TimeoutStopSec=10
+KillMode=mixed
+TimeoutStopSec=90
 
 [Install]
 WantedBy=default.target
